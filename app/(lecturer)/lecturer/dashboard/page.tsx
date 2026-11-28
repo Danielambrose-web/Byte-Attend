@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -15,19 +14,13 @@ import {
 } from "lucide-react";
 import {
   INITIAL_COURSES,
-  INITIAL_SESSIONS,
   LECTURER_PROFILE,
-  LecturerSession,
   getAttendanceBadgeClasses,
-  loadStoredSessions,
+  useStoredSessions,
 } from "@/lib/lecturer-data";
 
 export default function LecturerDashboardPage() {
-  const [sessions, setSessions] = useState<LecturerSession[]>(INITIAL_SESSIONS);
-
-  useEffect(() => {
-    setSessions(loadStoredSessions());
-  }, []);
+  const sessions = useStoredSessions();
 
   const openSessionsCount = sessions.filter((s) => s.status === "open").length;
   const totalSessionsCount = INITIAL_COURSES.reduce((acc, c) => acc + c.sessionsCount, 0);

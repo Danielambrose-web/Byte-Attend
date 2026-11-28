@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   Bell,
   CalendarClock,
@@ -21,8 +21,7 @@ const navItems = [
   { label: "Schedule", href: "/lecturer/schedule", icon: CalendarClock },
 ];
 
-export default function LecturerLayout({ children }: { children: React.ReactNode }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+function LecturerNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   const isNavActive = (href: string) => {
@@ -31,6 +30,54 @@ export default function LecturerLayout({ children }: { children: React.ReactNode
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  return (
+    <nav className="space-y-1 px-3 py-5">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const active = isNavActive(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${
+              active
+                ? "bg-[#EEF4FF] text-[#2563EB]"
+                : "text-[#667085] hover:bg-[#F7F8FA] hover:text-[#344054]"
+            }`}
+          >
+            <Icon className="size-[18px]" strokeWidth={2} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function LecturerNavFallback() {
+  return (
+    <nav className="space-y-1 px-3 py-5">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-[#667085]"
+          >
+            <Icon className="size-[18px]" strokeWidth={2} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export default function LecturerLayout({ children }: { children: React.ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#172033]">
@@ -47,26 +94,9 @@ export default function LecturerLayout({ children }: { children: React.ReactNode
           </div>
         </div>
 
-        <nav className="space-y-1 px-3 py-5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isNavActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${
-                  active
-                    ? "bg-[#EEF4FF] text-[#2563EB]"
-                    : "text-[#667085] hover:bg-[#F7F8FA] hover:text-[#344054]"
-                }`}
-              >
-                <Icon className="size-[18px]" strokeWidth={2} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Suspense fallback={<LecturerNavFallback />}>
+          <LecturerNavLinks />
+        </Suspense>
 
         <div className="px-3">
           <Link
@@ -122,27 +152,9 @@ export default function LecturerLayout({ children }: { children: React.ReactNode
               </button>
             </div>
 
-            <nav className="space-y-1 px-3 py-5">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = isNavActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${
-                      active
-                        ? "bg-[#EEF4FF] text-[#2563EB]"
-                        : "text-[#667085] hover:bg-[#F7F8FA] hover:text-[#344054]"
-                    }`}
-                  >
-                    <Icon className="size-[18px]" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+            <Suspense fallback={<LecturerNavFallback />}>
+              <LecturerNavLinks onNavigate={() => setMenuOpen(false)} />
+            </Suspense>
 
             <div className="px-3">
               <Link

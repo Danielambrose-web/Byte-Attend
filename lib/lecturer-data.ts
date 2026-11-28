@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 export interface LecturerCourse {
   id: string;
   code: string;
@@ -352,44 +354,123 @@ export const COURSE_STUDENT_STATS: Record<string, CourseStudentStat[]> = {
 
 const SESSIONS_STORAGE_KEY = "byteattend_lecturer_sessions_v1";
 const SCHEDULE_STORAGE_KEY = "byteattend_lecturer_schedule_v1";
+const SESSIONS_EVENT = "byteattend-sessions-change";
+const SCHEDULE_EVENT = "byteattend-schedule-change";
 
-export function loadStoredSessions(): LecturerSession[] {
+let cachedSessionsRaw: string | null | undefined;
+let cachedSessionsVal: LecturerSession[] = INITIAL_SESSIONS;
+
+function getSessionsSnapshot(): LecturerSession[] {
   if (typeof window === "undefined") return INITIAL_SESSIONS;
   try {
     const raw = window.localStorage.getItem(SESSIONS_STORAGE_KEY);
-    if (!raw) return INITIAL_SESSIONS;
+    if (raw === cachedSessionsRaw) return cachedSessionsVal;
+    cachedSessionsRaw = raw;
+    if (!raw) {
+      cachedSessionsVal = INITIAL_SESSIONS;
+      return cachedSessionsVal;
+    }
     const parsed = JSON.parse(raw) as LecturerSession[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_SESSIONS;
+    cachedSessionsVal =
+      Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_SESSIONS;
+    return cachedSessionsVal;
   } catch {
     return INITIAL_SESSIONS;
   }
 }
 
+function getServerSessionsSnapshot(): LecturerSession[] {
+  return INITIAL_SESSIONS;
+}
+
+function subscribeSessions(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener(SESSIONS_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(SESSIONS_EVENT, handler);
+  };
+}
+
+export function useStoredSessions(): LecturerSession[] {
+  return useSyncExternalStore(
+    subscribeSessions,
+    getSessionsSnapshot,
+    getServerSessionsSnapshot
+  );
+}
+
+export function loadStoredSessions(): LecturerSession[] {
+  return getSessionsSnapshot();
+}
+
 export function saveStoredSessions(sessions: LecturerSession[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+    const raw = JSON.stringify(sessions);
+    window.localStorage.setItem(SESSIONS_STORAGE_KEY, raw);
+    cachedSessionsRaw = raw;
+    cachedSessionsVal = sessions;
+    window.dispatchEvent(new Event(SESSIONS_EVENT));
   } catch {
     // Ignore storage quota errors in prototype mode
   }
 }
 
-export function loadStoredSchedule(): ScheduledClass[] {
+let cachedScheduleRaw: string | null | undefined;
+let cachedScheduleVal: ScheduledClass[] = INITIAL_SCHEDULED_CLASSES;
+
+function getScheduleSnapshot(): ScheduledClass[] {
   if (typeof window === "undefined") return INITIAL_SCHEDULED_CLASSES;
   try {
     const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY);
-    if (!raw) return INITIAL_SCHEDULED_CLASSES;
+    if (raw === cachedScheduleRaw) return cachedScheduleVal;
+    cachedScheduleRaw = raw;
+    if (!raw) {
+      cachedScheduleVal = INITIAL_SCHEDULED_CLASSES;
+      return cachedScheduleVal;
+    }
     const parsed = JSON.parse(raw) as ScheduledClass[];
-    return Array.isArray(parsed) ? parsed : INITIAL_SCHEDULED_CLASSES;
+    cachedScheduleVal = Array.isArray(parsed) ? parsed : INITIAL_SCHEDULED_CLASSES;
+    return cachedScheduleVal;
   } catch {
     return INITIAL_SCHEDULED_CLASSES;
   }
 }
 
+function getServerScheduleSnapshot(): ScheduledClass[] {
+  return INITIAL_SCHEDULED_CLASSES;
+}
+
+function subscribeSchedule(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener(SCHEDULE_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(SCHEDULE_EVENT, handler);
+  };
+}
+
+export function useStoredSchedule(): ScheduledClass[] {
+  return useSyncExternalStore(
+    subscribeSchedule,
+    getScheduleSnapshot,
+    getServerScheduleSnapshot
+  );
+}
+
 export function saveStoredSchedule(classes: ScheduledClass[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(classes));
+    const raw = JSON.stringify(classes);
+    window.localStorage.setItem(SCHEDULE_STORAGE_KEY, raw);
+    cachedScheduleRaw = raw;
+    cachedScheduleVal = classes;
+    window.dispatchEvent(new Event(SCHEDULE_EVENT));
   } catch {
     // Ignore storage quota errors in prototype mode
   }
